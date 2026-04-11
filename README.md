@@ -47,11 +47,11 @@ Paste a YouTube URL → get back organized bullet-point notes, extracted key con
 
 ### Input — Paste any YouTube lecture URL
 
-![Input Form](docs/ui_input.png)
+![Input Form](doc/ui_input.png)
 
 ### Output — Structured notes generated from the lecture
 
-![Output Dashboard](docs/ui_output.png)
+![Output Dashboard](doc/ui_output.png)
 
 ---
 
@@ -61,17 +61,17 @@ Paste a YouTube URL → get back organized bullet-point notes, extracted key con
 
 The system follows a smart dual-path approach — using captions when available for speed, falling back to Whisper transcription when not.
 
-![System Flowchart](docs/flowchart.png)
+![System Flowchart](doc/flowchart.png)
 
 ### Data Flow — Level 0 (Context Diagram)
 
-![DFD Level 0](docs/dfd_level0.png)
+![DFD Level 0](doc/dfd_level0.png)
 
 ### Data Flow — Level 1 (Process Breakdown)
 
 Six discrete processing stages from URL input to structured output:
 
-![DFD Level 1](docs/dfd_level1.png)
+![DFD Level 1](doc/dfd_level1.png)
 
 | Stage | Process | Description |
 |---|---|---|
