@@ -4,11 +4,22 @@ dist/
 
 # Python
 venv/
+.venv/
 __pycache__/
 *.pyc
+backend/lectures.db
+*.db
+
+# Media & audio files (downloaded for transcription)
+*.mp3
+*.webm
+*.m4a
+*.wav
+*.mp4
 
 # Environment files
 .env
 
 # Logs
 *.log
+
