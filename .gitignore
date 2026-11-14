@@ -23,3 +23,10 @@ backend/lectures.db
 # Logs
 *.log
 
+
+backend/snapshot_cache/
+.env
+*.mp4
+*.webm
+*.mp3
+*.wav

@@ -1,275 +1,103 @@
-<div align="center">
+# AI Lecture Analyzer
 
-# 🎓 AI Lecture Analyzer
+Turns a YouTube lecture into **detailed study notes with the lecture's own diagrams attached**.
+Paste a lecture URL and get a summary, key takeaways, section-wise notes, key terms, flashcards,
+a concept knowledge graph, and the important slides / whiteboard diagrams placed next to the
+notes they belong to.
 
-**Transform any YouTube lecture into structured notes, key concepts & a knowledge graph — instantly.**
+## How it works
 
-[![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org)
-[![Whisper](https://img.shields.io/badge/OpenAI-Whisper-412991?style=for-the-badge&logo=openai&logoColor=white)](https://github.com/openai/whisper)
-[![spaCy](https://img.shields.io/badge/spaCy-NLP-09A3D5?style=for-the-badge)](https://spacy.io)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-
-*A PBL Project — B.Tech CSE, Manipal University Jaipur (Jan–May 2026)*
-
-[Features](#-features) • [Demo](#-screenshots) • [Architecture](#-architecture) • [Setup](#-getting-started) • [How It Works](#-how-it-works) • [Roadmap](#-roadmap)
-
-</div>
-
----
-
-## 📌 Overview
-
-Online lecture videos are a goldmine of knowledge — but rewatching hours of content for revision is inefficient. **AI Lecture Analyzer** solves this by automatically processing any YouTube educational video and converting it into structured, digestible learning material.
-
-Paste a YouTube URL → get back organized bullet-point notes, extracted key concepts, and a knowledge graph of how those concepts relate — all in real time.
-
-> Built with a **FastAPI** backend + **React** frontend, powered by **Whisper** (speech-to-text), **spaCy** (NLP), and **NetworkX** (graph construction).
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---|---|
-| 📝 **Smart Note Generation** | Converts raw lecture transcripts into clean, structured bullet-point notes |
-| 🎙️ **Dual Transcription Mode** | Fast path via YouTube Transcript API; fallback to OpenAI Whisper for videos without captions |
-| 🧠 **Concept Extraction** | NLP-powered identification of key entities and topics using spaCy |
-| 🕸️ **Knowledge Graph** | Builds a node-edge graph of concept relationships using NetworkX |
-| ⬇️ **Download Notes** | Export generated notes for offline study |
-| ⚡ **Stateless & Real-time** | No database overhead — every request processed fresh, results returned instantly |
-| 🖥️ **Clean UI** | React + Tailwind CSS dashboard with sidebar navigation |
-
----
-
-## 📸 Screenshots
-
-### Input — Paste any YouTube lecture URL
-
-![Input Form](doc/ui_input.png)
-
-### Output — Structured notes generated from the lecture
-
-![Output Dashboard](doc/ui_output.png)
-
----
-
-## 🏗️ Architecture
-
-### System Flowchart
-
-The system follows a smart dual-path approach — using captions when available for speed, falling back to Whisper transcription when not.
-
-![System Flowchart](doc/flowchart.png)
-
-### Data Flow — Level 0 (Context Diagram)
-
-![DFD Level 0](doc/dfd_level0.png)
-
-### Data Flow — Level 1 (Process Breakdown)
-
-Six discrete processing stages from URL input to structured output:
-
-![DFD Level 1](doc/dfd_level1.png)
-
-| Stage | Process | Description |
-|---|---|---|
-| P1 | Video Input Processing | Validate & route the YouTube URL |
-| P2 | Caption Extraction / Audio | YouTube Transcript API (fast) or yt-dlp download |
-| P3 | Speech-to-Text | Whisper model transcription (fallback path) |
-| P4 | Note Generation | Organise raw text into structured bullet points |
-| P5 | Concept Extraction | spaCy NLP — identify entities & relationships |
-| P6 | Knowledge Graph | NetworkX — build node-edge conceptual graph |
-
----
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Python 3.x** — core language
-- **FastAPI** — REST API framework
-- **OpenAI Whisper** — speech-to-text transcription
-- **YouTube Transcript API** — fast caption extraction
-- **yt-dlp** — audio download for videos without captions
-- **spaCy** — NLP: named entity recognition & relationship extraction
-- **NetworkX** — knowledge graph construction
-
-### Frontend
-- **React.js** — component-based UI
-- **Tailwind CSS** — responsive styling
-
-### Dev Tools
-- **Git / GitHub** — version control
-- **Visual Studio Code** — development environment
-- **Postman / FastAPI Docs** — API testing
-
----
-
-## 💻 Getting Started
-
-### Prerequisites
-
-| Requirement | Version |
-|---|---|
-| Python | 3.8 or higher |
-| Node.js | 16 or higher |
-| RAM | Minimum 8 GB (Whisper model) |
-| Storage | ~10 GB free |
-| Internet | Required for YouTube API & video download |
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/abi2005-coder/ai-lecture-analyzer.git
-cd ai-lecture-analyzer
+```
+YouTube URL
+   |
+   +--> Transcript         best English caption track (falls back to speech-to-text if captions are too short)
+   |        |
+   |        +--> Notes     transcript split into ~3-minute chunks -> LLM (Groq) writes detailed notes per chunk
+   |        |              + overall summary, takeaways, flashcards   (offline spaCy engine is the fallback)
+   |        +--> Concepts  spaCy concept extraction -> NetworkX knowledge graph
+   |
+   +--> Snapshots          video downloaded -> OpenCV finds the COMPLETED slide/diagram of each content episode
+            |
+            +--> each snapshot is attached to the note section whose time window contains it
+                                  |
+                                  v
+                    SQLite archive  +  React web app
 ```
 
-### 2. Backend Setup
+Key ideas
+* **Chunked notes.** The whole lecture is covered, not just the start; each chunk is summarised separately and in parallel.
+* **Time alignment.** Caption timestamps give every note section a time window, so snapshots appear beside the part of the lecture they illustrate.
+* **Snapshot detection.** About 1 frame per second is analysed; a frame counts when the picture has stopped moving, and the last stable frame of every content episode (the finished diagram, not the half-drawn one) is kept.
+* **Safe fallbacks.** No usable captions -> speech-to-text. LLM unavailable or failing -> offline spaCy notes. Snapshot step failing -> notes are still returned.
 
-```bash
+## Project structure
+
+```
+backend/                FastAPI server
+  main.py               API routes and the analysis pipeline
+  transcriber.py        captions (best track) / speech-to-text, keeps timestamps
+  note_generator.py     chunked Groq notes + offline spaCy fallback
+  concept_extractor.py  concepts and relations (spaCy)
+  graph_builder.py      NetworkX knowledge graph
+  snapshot_extractor.py video download, snapshot detection, alignment with notes
+  database.py           SQLite archive (lectures.db, created on first run)
+ai-lecture-ui/          React + Vite + Tailwind web app
+  src/components/NotesView.jsx   notes with snapshots beside each section
+```
+
+## Setup
+
+Requirements: Python 3.13, Node.js, ffmpeg (on PATH), a Groq API key.
+
+Backend (PowerShell):
+```powershell
 cd backend
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-# Install dependencies
+python -m venv .venv          # or reuse an existing environment
+.\.venv\Scripts\activate
 pip install -r requirements.txt
-
-# Download spaCy language model
 python -m spacy download en_core_web_sm
-
-# Start the FastAPI server
+$env:GROQ_API_KEY="your_key_here"      # must be set in the same window that starts the server
 uvicorn main:app --reload
 ```
 
-Backend will be live at `http://localhost:8000`
-API docs available at `http://localhost:8000/docs`
-
-### 3. Frontend Setup
-
-```bash
+Frontend:
+```powershell
 cd ai-lecture-ui
-
-# Install dependencies
 npm install
-
-# Start the React dev server
-npm start
+npm run dev
 ```
+Open the address Vite prints (usually http://localhost:5173). The frontend expects the backend at
+`http://127.0.0.1:8000`; change `API_BASE` in `NotesView.jsx` or set `VITE_API_URL` if yours differs.
 
-Frontend will open at `http://localhost:3000`
+## API
 
-### 4. Usage
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/system/status` | which components are installed / configured |
+| POST | `/analyze` | `{ "url": "<youtube url>" }` -> notes, concepts, graph, flashcards, snapshots |
+| POST | `/transcribe` | transcript only |
+| GET | `/lectures` | list saved lectures |
+| GET | `/lectures/{id}` | one saved lecture |
+| DELETE | `/lectures/{id}` | delete a saved lecture |
+| GET | `/snapshots/{video_id}/fig_NN.jpg` | snapshot images |
 
-1. Open `http://localhost:3000` in your browser
-2. Paste a YouTube lecture URL into the input field
-3. Click **"Analyze Lecture"**
-4. View your structured notes, extracted concepts, and graph data
-5. Download the notes for offline use
+Interactive docs: http://127.0.0.1:8000/docs
 
----
+## Configuration (environment variables)
 
-## ⚙️ How It Works
+| Variable | Default | Meaning |
+|---|---|---|
+| `GROQ_API_KEY` | none | enables the LLM notes; without it the offline engine is used |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | model id; if unavailable on the account the code picks the largest chat model it can see |
+| `GROQ_PARALLEL` | `3` | chunk requests sent at the same time (lower it if you hit rate limits) |
+| `WHISPER_MODEL` | `base` | speech-to-text model for the fallback path |
+| `SNAP_MAX_HEIGHT` | `720` | maximum video height downloaded for snapshots |
+| `SNAP_KEEP_VIDEO` | `0` | set to `1` to keep the downloaded video after extraction |
 
-```
-User pastes YouTube URL
-        │
-        ▼
-┌─────────────────────────────┐
-│   YouTube Transcript API    │  ──── Captions available? ──── YES ──▶ Use directly (fast path)
-└─────────────────────────────┘
-        │ NO
-        ▼
-┌─────────────────────────────┐
-│   yt-dlp  →  Whisper STT   │  ──── Download audio → transcribe
-└─────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────┐
-│   Structured Note Gen       │  ──── Clean, bullet-point notes
-└─────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────┐
-│   spaCy NLP Processing      │  ──── Key concepts + relationships
-└─────────────────────────────┘
-        │
-        ▼
-┌─────────────────────────────┐
-│   NetworkX Knowledge Graph  │  ──── Concept nodes + edges
-└─────────────────────────────┘
-        │
-        ▼
-   React UI Dashboard
-```
+## Known limitations
 
----
-
-## 🗂️ Project Structure
-
-```
-ai-lecture-analyzer/
-├── backend/
-│   ├── main.py               # FastAPI app & API routes
-│   ├── transcriber.py        # YouTube Transcript API + Whisper fallback
-│   ├── note_generator.py     # Text → structured notes
-│   ├── concept_extractor.py  # spaCy NLP processing
-│   ├── graph_builder.py      # NetworkX knowledge graph
-│   └── requirements.txt
-│
-├── ai-lecture-ui/
-│   ├── src/
-│   │   ├── components/       # React UI components
-│   │   ├── pages/            # Dashboard, NewLecture, LearningGraph
-│   │   └── App.jsx
-│   └── package.json
-│
-└── docs/                     # Screenshots & diagrams for README
-```
-
----
-
-## 🚀 Roadmap
-
-- [x] YouTube caption extraction (fast path)
-- [x] Whisper speech-to-text fallback
-- [x] Structured note generation
-- [x] NLP-based concept extraction
-- [x] Knowledge graph construction (backend)
-- [x] React dashboard with download option
-- [ ] **Knowledge graph visualization** in the UI (D3.js / Cytoscape)
-- [ ] **Multimodal processing** — analyze slides & diagrams using vision-language models
-- [ ] **Q&A system** — ask questions about the lecture content
-- [ ] **Database integration** — MongoDB/Neo4j for lecture history & cross-lecture analysis
-- [ ] **User authentication** — personal lecture libraries
-
----
-
-## 📚 References
-
-1. Radford, A., et al. (2023). *Robust Speech Recognition via Large-Scale Weak Supervision.* — OpenAI Whisper
-2. Vaswani, A., et al. (2017). *Attention Is All You Need.* — NeurIPS
-3. Devlin, J., et al. (2019). *BERT: Pre-training of Deep Bidirectional Transformers.* — NAACL
-4. Bird, S., Klein, E., Loper, E. (2009). *Natural Language Processing with Python.* — O'Reilly
-5. [NetworkX Documentation](https://networkx.org)
-6. [YouTube Transcript API](https://pypi.org/project/youtube-transcript-api)
-
----
-
-## 👤 Author
-
-**Abishri V K**
-B.Tech CSE — Manipal University Jaipur (2024–2028)
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=flat&logo=linkedin)](https://www.linkedin.com/in/abishri-v-k-199bb6333)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-181717?style=flat&logo=github)](https://github.com/abi2005-coder)
-
-*Guided by Dr. Jeyakrishnan V, Department of CSE, Manipal University Jaipur*
-
----
-
-<div align="center">
-⭐ If this project helped you, consider giving it a star!
-</div>
+* Relations in the knowledge graph come from simple heuristics and can be inaccurate; concept descriptions for a few concepts may still be transcript fragments.
+* Snapshot detection is tuned for whiteboard / slide lectures; talking-head videos give few or no snapshots.
+* The first analysis of a video downloads it, so it is slower; repeating the same video reuses the saved snapshots.
+* The notes depend on caption quality; auto-generated captions without punctuation work but are noisier.
+* Running Groq on a free tier is subject to its rate limits; failed chunks fall back to the offline engine.
